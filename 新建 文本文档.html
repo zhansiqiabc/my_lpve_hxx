@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粒子爱心 - 胡先煦</title>
+    <style>
+        body {
+            background-color: black;
+            overflow: hidden;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: 'PingFang SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        #container {
+            position: relative;
+        }
+
+        #heartCanvas {
+            display: block;
+        }
+
+        #nameText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            font-size: 3em;
+            opacity: 0; /* 初始隐藏 */
+            transition: opacity 2s ease-in-out, transform 2s ease-in-out;
+            pointer-events: none; /* 防止干扰点击 */
+            text-shadow: 0 0 10px #ff69b4; /* 添加一点粉色发光 */
+        }
+
+        #nameText.reveal {
+            opacity: 1; /* 显示 */
+            transform: translate(-50%, -50%) scale(1.1); /* 轻轻展开 */
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <canvas id="heartCanvas"></canvas>
+        <div id="nameText">胡先煦</div>
+    </div>
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameText = document.getElementById('nameText');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const particleCount = 1500; // 增加粒子数量以获得更好的密集感
+        const particleColor = '#ff69b4'; // 柔和的粉色
+        const particleSize = 1;
+        const speed = 0.05; // 汇聚时的速度因子
+
+        let state = 'scattered'; // 初始状态
+
+        // 爱心方程点
+        const numPoints = particleCount;
+        const scale = 15; // 放大比例
+        let heartPoints = [];
+
+        function generateHeartPoints() {
+            heartPoints = [];
+            for (let i = 0; i < numPoints; i++) {
+                const t = i * (Math.PI * 2) / numPoints;
+                const x = scale * (16 * Math.sin(t) ** 3);
+                const y = scale * (- (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); // 负号因为 Canvas y 轴向下
+                heartPoints.push({ x: x + canvas.width / 2, y: y + canvas.height / 2 });
+            }
+        }
+        generateHeartPoints();
+
+        // 粒子类
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                // 目标点
+                const pointIndex = Math.floor(Math.random() * heartPoints.length);
+                this.targetX = heartPoints[pointIndex].x;
+                this.targetY = heartPoints[pointIndex].y;
+                this.color = particleColor;
+                this.size = particleSize;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+            }
+
+            update() {
+                if (state === 'heart') {
+                    // 向目标移动
+                    this.x += (this.targetX - this.x) * speed;
+                    this.y += (this.targetY - this.y) * speed;
+                } else {
+                    // 轻轻漂浮
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    // 边界检查
+                    if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                    if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 初始化粒子
+        function init() {
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+        init();
+
+        // 点击交互
+        canvas.addEventListener('click', () => {
+            if (state === 'scattered') {
+                state = 'heart';
+                nameText.classList.add('reveal');
+            } else {
+                state = 'scattered';
+                nameText.classList.remove('reveal');
+            }
+        });
+
+        // 动画循环
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; // 创建柔和的轨迹效果
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // 响应窗口大小调整
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            generateHeartPoints();
+            particles.forEach(p => {
+                const pointIndex = Math.floor(Math.random() * heartPoints.length);
+                p.targetX = heartPoints[pointIndex].x;
+                p.targetY = heartPoints[pointIndex].y;
+            });
+        });
+    </script>
+</body>
+</html>
